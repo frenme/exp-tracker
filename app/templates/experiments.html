@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Эксперименты - ML Experiment Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Эксперименты</h1>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newExperimentModal">
+        Новый эксперимент
+    </button>
+</div>
+
+<div class="row">
+    {% for experiment in experiments %}
+    <div class="col-md-6 col-lg-4 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">{{ experiment.name }}</h5>
+                <p class="card-text">{{ experiment.description or "Без описания" }}</p>
+                <p class="text-muted small">
+                    Создан: {{ experiment.created_at.strftime('%d.%m.%Y %H:%M') }}<br>
+                    Статус: <span class="badge bg-{{ 'success' if experiment.status == 'completed' else 'primary' }}">{{ experiment.status }}</span>
+                </p>
+                <a href="/web/experiments/{{ experiment.id }}" class="btn btn-outline-primary btn-sm">Подробнее</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not experiments %}
+<div class="text-center mt-5">
+    <h3 class="text-muted">Экспериментов пока нет</h3>
+    <p class="text-muted">Создайте первый эксперимент, чтобы начать отслеживание</p>
+</div>
+{% endif %}
+
+<div class="modal fade" id="newExperimentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Новый эксперимент</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/web/experiments" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Название</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Описание</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Создать</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

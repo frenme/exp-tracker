@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}{{ experiment.name }} - ML Experiment Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>{{ experiment.name }}</h1>
+        <p class="text-muted">{{ experiment.description or "Без описания" }}</p>
+    </div>
+    <div>
+        <span class="badge bg-{{ 'success' if experiment.status == 'completed' else 'primary' }} fs-6">
+            {{ experiment.status }}
+        </span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Параметры</h5>
+            </div>
+            <div class="card-body">
+                {% if parameters %}
+                    <table class="table table-sm">
+                        {% for param in parameters %}
+                        <tr>
+                            <td><strong>{{ param.name }}</strong></td>
+                            <td>{{ param.value }}</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                {% else %}
+                    <p class="text-muted">Параметры не заданы</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Метрики</h5>
+            </div>
+            <div class="card-body">
+                {% if metrics %}
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Метрика</th>
+                                <th>Значение</th>
+                                <th>Шаг</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for metric in metrics %}
+                            <tr>
+                                <td>{{ metric.name }}</td>
+                                <td>{{ "%.4f"|format(metric.value) }}</td>
+                                <td>{{ metric.step }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted">Метрики не записаны</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if metric_plots %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Графики метрик</h5>
+            </div>
+            <div class="card-body">
+                {% for plot_name, plot_json in metric_plots.items() %}
+                <div id="plot-{{ loop.index }}" style="height: 400px;"></div>
+                <script>
+                    Plotly.newPlot('plot-{{ loop.index }}', {{ plot_json|safe }});
+                </script>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="mt-3">
+    <a href="/web" class="btn btn-secondary">← Назад к экспериментам</a>
+    <a href="/web/compare?exp={{ experiment.id }}" class="btn btn-outline-primary">Сравнить</a>
+</div>
+{% endblock %}
