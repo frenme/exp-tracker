@@ -63,3 +63,52 @@ async def get_experiment(experiment_id: int, db: Session = Depends(get_db)):
     if experiment is None:
         raise HTTPException(status_code=404, detail="Experiment not found")
     return experiment
+
+@app.post("/experiments/{experiment_id}/metrics/")
+async def log_metric(
+    experiment_id: int,
+    metric: MetricCreate,
+    db: Session = Depends(get_db)
+):
+    experiment = db.query(Experiment).filter(Experiment.id == experiment_id).first()
+    if experiment is None:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+    
+    db_metric = Metric(
+        experiment_id=experiment_id,
+        name=metric.name,
+        value=metric.value,
+        step=metric.step
+    )
+    db.add(db_metric)
+    db.commit()
+    return {"message": "Metric logged successfully"}
+
+@app.post("/experiments/{experiment_id}/parameters/")
+async def log_parameter(
+    experiment_id: int,
+    parameter: ParameterCreate,
+    db: Session = Depends(get_db)
+):
+    experiment = db.query(Experiment).filter(Experiment.id == experiment_id).first()
+    if experiment is None:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+    
+    db_parameter = Parameter(
+        experiment_id=experiment_id,
+        name=parameter.name,
+        value=parameter.value
+    )
+    db.add(db_parameter)
+    db.commit()
+    return {"message": "Parameter logged successfully"}
+
+@app.get("/experiments/{experiment_id}/metrics/")
+async def get_metrics(experiment_id: int, db: Session = Depends(get_db)):
+    metrics = db.query(Metric).filter(Metric.experiment_id == experiment_id).all()
+    return metrics
+
+@app.get("/experiments/{experiment_id}/parameters/")
+async def get_parameters(experiment_id: int, db: Session = Depends(get_db)):
+    parameters = db.query(Parameter).filter(Parameter.experiment_id == experiment_id).all()
+    return parameters
