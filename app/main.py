@@ -72,6 +72,18 @@ async def get_experiment(experiment_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Experiment not found")
     return experiment
 
+@app.patch("/experiments/{experiment_id}")
+async def update_experiment_status(experiment_id: int, status_data: dict, db: Session = Depends(get_db)):
+    experiment = db.query(Experiment).filter(Experiment.id == experiment_id).first()
+    if experiment is None:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+    
+    if "status" in status_data:
+        experiment.status = status_data["status"]
+        db.commit()
+    
+    return {"message": "Experiment updated successfully"}
+
 @app.post("/experiments/{experiment_id}/metrics/")
 async def log_metric(
     experiment_id: int,
