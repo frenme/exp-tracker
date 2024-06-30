@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Сравнение экспериментов - ML Experiment Tracker{% endblock %}
+
+{% block content %}
+<h1>Сравнение экспериментов</h1>
+
+<form method="get" class="mb-4">
+    <div class="row">
+        <div class="col-md-10">
+            <select name="exp" multiple class="form-select" style="height: 120px;">
+                {% for experiment in all_experiments %}
+                <option value="{{ experiment.id }}" 
+                        {% if experiment.id in selected_experiments %}selected{% endif %}>
+                    {{ experiment.name }} ({{ experiment.created_at.strftime('%d.%m.%Y') }})
+                </option>
+                {% endfor %}
+            </select>
+            <small class="text-muted">Удерживайте Ctrl (Cmd) для выбора нескольких экспериментов</small>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Сравнить</button>
+        </div>
+    </div>
+</form>
+
+{% if experiments %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Общая информация</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Эксперимент</th>
+                                <th>Дата создания</th>
+                                <th>Статус</th>
+                                <th>Описание</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exp in experiments %}
+                            <tr>
+                                <td><strong>{{ exp.name }}</strong></td>
+                                <td>{{ exp.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if exp.status == 'completed' else 'primary' }}">
+                                        {{ exp.status }}
+                                    </span>
+                                </td>
+                                <td>{{ exp.description or "-" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if parameters_comparison %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Сравнение параметров</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Параметр</th>
+                                {% for exp in experiments %}
+                                <th>{{ exp.name }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for param_name, values in parameters_comparison.items() %}
+                            <tr>
+                                <td><strong>{{ param_name }}</strong></td>
+                                {% for exp in experiments %}
+                                <td>{{ values.get(exp.id, "-") }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if metrics_comparison %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Последние значения метрик</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Метрика</th>
+                                {% for exp in experiments %}
+                                <th>{{ exp.name }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for metric_name, values in metrics_comparison.items() %}
+                            <tr>
+                                <td><strong>{{ metric_name }}</strong></td>
+                                {% for exp in experiments %}
+                                <td>
+                                    {% if values.get(exp.id) %}
+                                        {{ "%.4f"|format(values[exp.id]) }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if metric_plots %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Графики метрик</h5>
+            </div>
+            <div class="card-body">
+                {% for metric_name, plot_json in metric_plots.items() %}
+                <div class="mb-4">
+                    <h6>{{ metric_name }}</h6>
+                    <div id="compare-plot-{{ loop.index }}" style="height: 400px;"></div>
+                    <script>
+                        Plotly.newPlot('compare-plot-{{ loop.index }}', {{ plot_json|safe }});
+                    </script>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info">
+    <h5>Выберите эксперименты для сравнения</h5>
+    <p>Используйте форму выше, чтобы выбрать 2 или более экспериментов для сравнения их параметров и метрик.</p>
+</div>
+{% endif %}
+{% endblock %}

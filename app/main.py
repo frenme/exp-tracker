@@ -165,3 +165,86 @@ async def web_experiment_detail(request: Request, experiment_id: int, db: Sessio
         "parameters": parameters,
         "metric_plots": metric_plots
     })
+
+@app.get("/web/compare", response_class=HTMLResponse)
+async def web_compare_experiments(request: Request, exp: List[int] = [], db: Session = Depends(get_db)):
+    all_experiments = db.query(Experiment).order_by(Experiment.created_at.desc()).all()
+    
+    if not exp:
+        return templates.TemplateResponse("compare.html", {
+            "request": request,
+            "all_experiments": all_experiments,
+            "selected_experiments": [],
+            "experiments": [],
+            "parameters_comparison": {},
+            "metrics_comparison": {},
+            "metric_plots": {}
+        })
+    
+    experiments = db.query(Experiment).filter(Experiment.id.in_(exp)).all()
+    
+    parameters_comparison = {}
+    metrics_comparison = {}
+    metric_plots = {}
+    
+    for experiment in experiments:
+        parameters = db.query(Parameter).filter(Parameter.experiment_id == experiment.id).all()
+        for param in parameters:
+            if param.name not in parameters_comparison:
+                parameters_comparison[param.name] = {}
+            parameters_comparison[param.name][experiment.id] = param.value
+    
+    all_metric_names = set()
+    experiment_metrics = {}
+    
+    for experiment in experiments:
+        metrics = db.query(Metric).filter(Metric.experiment_id == experiment.id).all()
+        experiment_metrics[experiment.id] = {}
+        
+        for metric in metrics:
+            all_metric_names.add(metric.name)
+            if metric.name not in experiment_metrics[experiment.id]:
+                experiment_metrics[experiment.id][metric.name] = []
+            experiment_metrics[experiment.id][metric.name].append((metric.step, metric.value))
+    
+    for metric_name in all_metric_names:
+        metrics_comparison[metric_name] = {}
+        
+        fig = go.Figure()
+        
+        for experiment in experiments:
+            if metric_name in experiment_metrics[experiment.id]:
+                values = experiment_metrics[experiment.id][metric_name]
+                values.sort(key=lambda x: x[0])
+                
+                if values:
+                    latest_value = values[-1][1]
+                    metrics_comparison[metric_name][experiment.id] = latest_value
+                    
+                    steps, vals = zip(*values)
+                    fig.add_trace(go.Scatter(
+                        x=steps, 
+                        y=vals, 
+                        mode='lines+markers', 
+                        name=experiment.name,
+                        line=dict(width=2)
+                    ))
+        
+        fig.update_layout(
+            title=f"Сравнение метрики: {metric_name}",
+            xaxis_title="Шаг",
+            yaxis_title="Значение",
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+        )
+        
+        metric_plots[metric_name] = json.dumps(fig, cls=plotly.utils.PlotlyJSONEncoder)
+    
+    return templates.TemplateResponse("compare.html", {
+        "request": request,
+        "all_experiments": all_experiments,
+        "selected_experiments": exp,
+        "experiments": experiments,
+        "parameters_comparison": parameters_comparison,
+        "metrics_comparison": metrics_comparison,
+        "metric_plots": metric_plots
+    })
