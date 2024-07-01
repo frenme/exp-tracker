@@ -1,15 +1,17 @@
-from fastapi import FastAPI, Depends, HTTPException, Request, Form
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import FastAPI, Depends, HTTPException, Request, Form, UploadFile, File
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
-from app.database import get_db, init_db, Experiment, Metric, Parameter
+from app.database import get_db, init_db, Experiment, Metric, Parameter, Artifact
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
 import plotly.graph_objects as go
 import plotly.utils
 import json
+import os
+import shutil
 from collections import defaultdict
 
 app = FastAPI(title="ML Experiment Tracker", version="1.0.0")
@@ -260,3 +262,55 @@ async def web_compare_experiments(request: Request, exp: List[int] = [], db: Ses
         "metrics_comparison": metrics_comparison,
         "metric_plots": metric_plots
     })
+
+@app.post("/experiments/{experiment_id}/artifacts/")
+async def upload_artifact(
+    experiment_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    experiment = db.query(Experiment).filter(Experiment.id == experiment_id).first()
+    if experiment is None:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+    
+    artifacts_dir = f"artifacts/experiment_{experiment_id}"
+    os.makedirs(artifacts_dir, exist_ok=True)
+    
+    file_path = os.path.join(artifacts_dir, file.filename)
+    
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    
+    file_size = os.path.getsize(file_path)
+    
+    db_artifact = Artifact(
+        experiment_id=experiment_id,
+        name=file.filename,
+        file_path=file_path,
+        file_type=file.content_type,
+        size=file_size
+    )
+    db.add(db_artifact)
+    db.commit()
+    
+    return {"message": "Artifact uploaded successfully", "artifact_id": db_artifact.id}
+
+@app.get("/experiments/{experiment_id}/artifacts/")
+async def get_artifacts(experiment_id: int, db: Session = Depends(get_db)):
+    artifacts = db.query(Artifact).filter(Artifact.experiment_id == experiment_id).all()
+    return artifacts
+
+@app.get("/artifacts/{artifact_id}/download")
+async def download_artifact(artifact_id: int, db: Session = Depends(get_db)):
+    artifact = db.query(Artifact).filter(Artifact.id == artifact_id).first()
+    if artifact is None:
+        raise HTTPException(status_code=404, detail="Artifact not found")
+    
+    if not os.path.exists(artifact.file_path):
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    return FileResponse(
+        path=artifact.file_path,
+        filename=artifact.name,
+        media_type=artifact.file_type
+    )

@@ -57,6 +57,14 @@ class MLTracker:
         data = {"status": status}
         response = requests.patch(f"{self.base_url}/experiments/{exp_id}", json=data)
         response.raise_for_status()
+    
+    def get_artifact_manager(self, experiment_id: Optional[int] = None):
+        from .artifacts import ArtifactManager
+        exp_id = experiment_id or self.current_experiment_id
+        if exp_id is None:
+            raise ValueError("No experiment set. Call create_experiment() or set_experiment() first.")
+        
+        return ArtifactManager(self, exp_id)
 
 _global_tracker = MLTracker()
 

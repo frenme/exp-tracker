@@ -43,6 +43,19 @@ class Parameter(Base):
     
     experiment = relationship("Experiment", back_populates="parameters")
 
+class Artifact(Base):
+    __tablename__ = "artifacts"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    experiment_id = Column(Integer, ForeignKey("experiments.id"))
+    name = Column(String, index=True)
+    file_path = Column(String)
+    file_type = Column(String)
+    size = Column(Integer)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    experiment = relationship("Experiment")
+
 def get_db():
     db = SessionLocal()
     try:
