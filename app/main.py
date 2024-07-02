@@ -155,6 +155,7 @@ async def web_experiment_detail(request: Request, experiment_id: int, db: Sessio
     
     metrics = db.query(Metric).filter(Metric.experiment_id == experiment_id).all()
     parameters = db.query(Parameter).filter(Parameter.experiment_id == experiment_id).all()
+    artifacts = db.query(Artifact).filter(Artifact.experiment_id == experiment_id).all()
     
     metric_plots = {}
     if metrics:
@@ -177,7 +178,8 @@ async def web_experiment_detail(request: Request, experiment_id: int, db: Sessio
         "experiment": experiment, 
         "metrics": metrics,
         "parameters": parameters,
-        "metric_plots": metric_plots
+        "metric_plots": metric_plots,
+        "artifacts": artifacts
     })
 
 @app.get("/web/compare", response_class=HTMLResponse)
