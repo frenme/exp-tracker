@@ -44,9 +44,25 @@ class ParameterCreate(BaseModel):
 async def startup_event():
     init_db()
 
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy", "service": "ML Experiment Tracker"}
+
 @app.get("/")
 async def root():
     return {"message": "ML Experiment Tracker"}
+
+@app.get("/api/stats")
+async def get_stats(db: Session = Depends(get_db)):
+    total_experiments = db.query(Experiment).count()
+    total_metrics = db.query(Metric).count()
+    total_artifacts = db.query(Artifact).count()
+    
+    return {
+        "total_experiments": total_experiments,
+        "total_metrics": total_metrics,
+        "total_artifacts": total_artifacts
+    }
 
 @app.post("/experiments/", response_model=ExperimentResponse)
 async def create_experiment(
