@@ -102,6 +102,20 @@ async def update_experiment_status(experiment_id: int, status_data: dict, db: Se
     
     return {"message": "Experiment updated successfully"}
 
+@app.delete("/experiments/{experiment_id}")
+async def delete_experiment(experiment_id: int, db: Session = Depends(get_db)):
+    experiment = db.query(Experiment).filter(Experiment.id == experiment_id).first()
+    if experiment is None:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+    
+    db.query(Metric).filter(Metric.experiment_id == experiment_id).delete()
+    db.query(Parameter).filter(Parameter.experiment_id == experiment_id).delete()
+    db.query(Artifact).filter(Artifact.experiment_id == experiment_id).delete()
+    db.delete(experiment)
+    db.commit()
+    
+    return {"message": "Experiment deleted successfully"}
+
 @app.post("/experiments/{experiment_id}/metrics/")
 async def log_metric(
     experiment_id: int,

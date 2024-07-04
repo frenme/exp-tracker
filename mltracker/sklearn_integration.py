@@ -60,5 +60,16 @@ class MLTrackerEstimator:
         
         return scores
     
+    def log_feature_importance(self):
+        if hasattr(self.estimator, 'feature_importances_'):
+            importances = self.estimator.feature_importances_
+            for i, importance in enumerate(importances):
+                self.tracker.log_metric(f"feature_importance_{i}", importance)
+        elif hasattr(self.estimator, 'coef_'):
+            coefs = self.estimator.coef_
+            if len(coefs.shape) == 1:
+                for i, coef in enumerate(coefs):
+                    self.tracker.log_metric(f"coefficient_{i}", coef)
+    
     def __getattr__(self, name):
         return getattr(self.estimator, name)
