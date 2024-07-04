@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  mltracker:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../artifacts:/app/artifacts
+      - ml_tracker_db:/app/data
+    environment:
+      - DATABASE_URL=sqlite:///./data/experiments.db
+    restart: unless-stopped
+
+volumes:
+  ml_tracker_db:
