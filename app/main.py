@@ -305,7 +305,8 @@ async def upload_artifact(
     if experiment is None:
         raise HTTPException(status_code=404, detail="Experiment not found")
     
-    artifacts_dir = f"artifacts/experiment_{experiment_id}"
+    from .config import settings
+    artifacts_dir = os.path.join(settings.ARTIFACTS_DIR, f"experiment_{experiment_id}")
     os.makedirs(artifacts_dir, exist_ok=True)
     
     file_path = os.path.join(artifacts_dir, file.filename)
