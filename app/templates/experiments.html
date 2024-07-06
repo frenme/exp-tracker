@@ -21,7 +21,10 @@
                     Создан: {{ experiment.created_at.strftime('%d.%m.%Y %H:%M') }}<br>
                     Статус: <span class="badge bg-{{ 'success' if experiment.status == 'completed' else 'primary' }}">{{ experiment.status }}</span>
                 </p>
-                <a href="/web/experiments/{{ experiment.id }}" class="btn btn-outline-primary btn-sm">Подробнее</a>
+                <div class="btn-group" role="group">
+                    <a href="/web/experiments/{{ experiment.id }}" class="btn btn-outline-primary btn-sm">Подробнее</a>
+                    <button class="btn btn-outline-danger btn-sm" onclick="deleteExperiment({{ experiment.id }})">Удалить</button>
+                </div>
             </div>
         </div>
     </div>
@@ -61,4 +64,24 @@
         </div>
     </div>
 </div>
+
+<script>
+function deleteExperiment(experimentId) {
+    if (confirm('Вы уверены, что хотите удалить этот эксперимент? Это действие необратимо.')) {
+        fetch(`/experiments/${experimentId}`, {
+            method: 'DELETE'
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Ошибка при удалении эксперимента');
+            }
+        })
+        .catch(error => {
+            alert('Ошибка при удалении эксперимента');
+        });
+    }
+}
+</script>
 {% endblock %}
