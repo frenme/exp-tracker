@@ -2,6 +2,7 @@ import requests
 import json
 from typing import Dict, Any, Optional, Union
 import os
+import time
 
 class MLTracker:
     def __init__(self, base_url: str = "http://localhost:8000"):
@@ -29,8 +30,11 @@ class MLTracker:
             raise ValueError("No experiment set. Call create_experiment() or set_experiment() first.")
         
         data = {"name": name, "value": value, "step": step}
-        response = requests.post(f"{self.base_url}/experiments/{exp_id}/metrics/", json=data)
-        response.raise_for_status()
+        try:
+            response = requests.post(f"{self.base_url}/experiments/{exp_id}/metrics/", json=data, timeout=10)
+            response.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            print(f"Warning: Failed to log metric {name}: {e}")
     
     def log_parameter(self, name: str, value: Any, experiment_id: Optional[int] = None):
         exp_id = experiment_id or self.current_experiment_id
