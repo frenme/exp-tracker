@@ -15,7 +15,9 @@ class Experiment(Base):
     name = Column(String, index=True)
     description = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     status = Column(String, default="running")
+    tags = Column(String, default="")
     
     metrics = relationship("Metric", back_populates="experiment")
     parameters = relationship("Parameter", back_populates="experiment")
