@@ -114,6 +114,11 @@ async def delete_experiment(experiment_id: int, db: Session = Depends(get_db)):
     db.delete(experiment)
     db.commit()
     
+    import shutil
+    artifacts_dir = os.path.join("artifacts", f"experiment_{experiment_id}")
+    if os.path.exists(artifacts_dir):
+        shutil.rmtree(artifacts_dir)
+    
     return {"message": "Experiment deleted successfully"}
 
 @app.post("/experiments/{experiment_id}/metrics/")
