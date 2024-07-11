@@ -12,7 +12,13 @@ services:
       - ml_tracker_db:/app/data
     environment:
       - DATABASE_URL=sqlite:///./data/experiments.db
+      - ARTIFACTS_DIR=/app/artifacts
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
 volumes:
   ml_tracker_db:
