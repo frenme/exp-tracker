@@ -50,7 +50,16 @@ async def health_check():
 
 @app.get("/")
 async def root():
-    return {"message": "ML Experiment Tracker"}
+    return {
+        "message": "ML Experiment Tracker", 
+        "version": "1.0.0",
+        "endpoints": {
+            "experiments": "/experiments/",
+            "web_ui": "/web",
+            "api_docs": "/docs",
+            "health": "/health"
+        }
+    }
 
 @app.get("/api/stats")
 async def get_stats(db: Session = Depends(get_db)):
